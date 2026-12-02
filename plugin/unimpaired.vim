@@ -476,6 +476,71 @@ function! s:url_decode(str) abort
   return iconv(substitute(str,'%\(\x\x\)','\=nr2char("0x".submatch(1))','g'), 'utf-8', 'latin1')
 endfunction
 
+function! s:hex_encode(str) abort
+  " iconv trick to convert utf-8 bytes to 8bits individual chars.
+  let bytes = map(split(iconv(a:str, 'latin1', 'utf-8'), '\zs'), 'char2nr(v:val)')
+  return join(map(bytes, 'printf("%02x", v:val)'), '')
+endfunction
+
+function! s:hex_decode(str) abort
+  let str = substitute(a:str, '[[:space:]]', '', 'g')
+  if str !~# '^\%(\x\x\)*$'
+    return a:str
+  endif
+  let out = substitute(str, '\(\x\x\)', '\=nr2char("0x".submatch(1))', 'g')
+  return iconv(out, 'utf-8', 'latin1')
+endfunction
+
+function! s:base64_encode(str) abort
+  let chars = split('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', '\zs')
+  " iconv trick to convert utf-8 bytes to 8bits individual chars.
+  let bytes = map(split(iconv(a:str, 'latin1', 'utf-8'), '\zs'), 'char2nr(v:val)')
+  let out = ''
+  for i in range(0, len(bytes) - 1, 3)
+    let chunk = bytes[i : i + 2]
+    let n = len(chunk)
+    let b0 = chunk[0]
+    let b1 = n > 1 ? chunk[1] : 0
+    let b2 = n > 2 ? chunk[2] : 0
+    let out .= chars[b0 / 4]
+    let out .= chars[(b0 % 4) * 16 + b1 / 16]
+    let out .= n > 1 ? chars[(b1 % 16) * 4 + b2 / 64] : '='
+    let out .= n > 2 ? chars[b2 % 64] : '='
+  endfor
+  return out
+endfunction
+
+function! s:base64_decode(str) abort
+  let alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+  " Accept the URL-safe alphabet (-_) too; padding is optional.
+  let str = tr(substitute(a:str, '[[:space:]=]', '', 'g'), '-_', '+/')
+  let vals = []
+  for c in split(str, '\zs')
+    let v = stridx(alphabet, c)
+    if v < 0
+      return a:str
+    endif
+    call add(vals, v)
+  endfor
+  let out = ''
+  for i in range(0, len(vals) - 1, 4)
+    let q = vals[i : i + 3]
+    let n = len(q)
+    if n < 2
+      break
+    endif
+    let q += [0, 0]
+    let out .= nr2char(q[0] * 4 + q[1] / 16)
+    if n > 2
+      let out .= nr2char((q[1] % 16) * 16 + q[2] / 4)
+    endif
+    if n > 3
+      let out .= nr2char((q[2] % 4) * 64 + q[3])
+    endif
+  endfor
+  return iconv(out, 'utf-8', 'latin1')
+endfunction
+
 " HTML entities {{{2
 
 let g:unimpaired_html_entities = {
@@ -626,6 +691,10 @@ exe UnimpairedMapTransform('string_encode','[C')
 exe UnimpairedMapTransform('string_decode',']C')
 exe UnimpairedMapTransform('url_encode','[u')
 exe UnimpairedMapTransform('url_decode',']u')
+exe UnimpairedMapTransform('base64_encode','[4')
+exe UnimpairedMapTransform('base64_decode',']4')
+exe UnimpairedMapTransform('hex_encode','[6')
+exe UnimpairedMapTransform('hex_decode',']6')
 exe UnimpairedMapTransform('xml_encode','[x')
 exe UnimpairedMapTransform('xml_decode',']x')
 

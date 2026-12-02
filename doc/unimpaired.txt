@@ -136,6 +136,27 @@ Mnemonic: encoding always comes before decoding; "[" always comes before "]".
 ]xx
 {Visual}]x
 
+                                                *[4* *[44* *v_[4*
+[4{motion}              Base64 encode.
+[44                     foo bar => Zm9vIGJhcg==
+{Visual}[4
+
+                                                *]4* *]44* *v_]4*
+]4{motion}              Base64 decode.  The URL-safe alphabet (- and _) and
+                        missing padding are accepted.
+]44
+{Visual}]4
+
+                                                *[6* *[66* *v_[6*
+[6{motion}              Hex encode.
+[66                     foo => 666f6f
+{Visual}[6
+
+                                                *]6* *]66* *v_]6*
+]6{motion}              Hex decode.  Left unchanged if the text is not
+]66                     valid hex.
+{Visual}]6
+
                                                 *[u* *[uu* *v_[u*
 [u{motion}              URL encode.
 [uu                     foo bar => foo%20bar
