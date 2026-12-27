@@ -406,11 +406,16 @@ nmap <script><silent> <Plug>(unimpaired-toggle)p  :<C-U>call <SID>SetupPaste()<C
 
 " Section: Put
 
+function! s:register_contents(reg) abort
+  " A list keeps embedded NULs distinct from line breaks.
+  return has('nvim') || has('patch-7.4.1755') ? getreg(a:reg, 0, 1) : getreg(a:reg)
+endfunction
+
 function! s:putline(how, map) abort
   let reg = v:register
-  let [body, type] = [getreg(reg), getregtype(reg)]
+  let [body, type] = [s:register_contents(reg), getregtype(reg)]
   if reg =~ '[:%.]' " detect read-only registers
-    let [body_save, type_save] = [getreg('"'), getregtype('"')]
+    let [body_save, type_save] = [s:register_contents('"'), getregtype('"')]
     let reg = '"'
     call setreg('"', body, type)
   endif
